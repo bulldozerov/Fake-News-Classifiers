@@ -1,26 +1,29 @@
-import os
+import argparse
+from pathlib import Path
 
 import matplotlib
+
+matplotlib.use("Agg")
+
 import matplotlib.pyplot as plt
 import numpy as np
 import seaborn as sns
 from matplotlib.lines import Line2D
 
-from process_data import RAW_FILE, TOP_N, bootstrap_ci, get_values, load_benchmark
+from process_data import ROOT, RAW_FILE, TOP_N, bootstrap_ci, get_values, load_benchmark
 
-FIG_DIR = "reports/figures"
+FIG_DIR = ROOT / "reproduced/figures"
 COLORS = sns.color_palette("colorblind")
 
-matplotlib.use("Agg")
-
-def save_figure(fig, name):
-    os.makedirs(FIG_DIR, exist_ok=True)
-    fig.savefig(os.path.join(FIG_DIR, name + ".pdf"), bbox_inches="tight")
-    fig.savefig(os.path.join(FIG_DIR, name + ".png"), dpi=300, bbox_inches="tight")
+def save_figure(fig, name, fig_dir=FIG_DIR):
+    fig_dir = Path(fig_dir)
+    fig_dir.mkdir(parents=True, exist_ok=True)
+    fig.savefig(fig_dir / (name + ".pdf"), bbox_inches="tight")
+    fig.savefig(fig_dir / (name + ".png"), dpi=300, bbox_inches="tight")
     plt.close(fig)
 
 
-def figure_1(shares):
+def figure_1(shares, fig_dir=FIG_DIR):
     fig, ax = plt.subplots(figsize=(6, 4))
     styles = [("raw", "Original text", "o", "-", COLORS[0]),
               ("clean", "Cleaned text", "s", "--", COLORS[1])]
@@ -55,7 +58,7 @@ def figure_1(shares):
     ax.set_title("Share of source-specific features (mean, 95% CI, 10 seeds)")
     ax.legend(fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2)
     ax.grid(True, which="both", alpha=0.3)
-    save_figure(fig, "fig1_source_shares")  # file name is the one required by the task
+    save_figure(fig, "fig1_source_shares", fig_dir)
 
 
 def draw_box(ax, values, x, color, hatch):
@@ -74,7 +77,7 @@ def draw_box(ax, values, x, color, hatch):
                 markersize=5, capsize=4, zorder=4)
 
 
-def figure_2(metrics, majority_f1):
+def figure_2(metrics, majority_f1, fig_dir=FIG_DIR):
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8, 4))
 
     for ax, test_set, title in [(ax1, "isot_test", "ISOT test set"), (ax2, "liar", "LIAR")]:
@@ -95,20 +98,24 @@ def figure_2(metrics, majority_f1):
 
     fig.suptitle("Macro-F1 over 10 seeds (black diamond = mean with 95% CI, dots = seeds)")
     fig.tight_layout()
-    save_figure(fig, "fig2_distribution_boxplot")
+    save_figure(fig, "fig2_distribution_boxplot", fig_dir)
 
 
-def main():
+def main(raw_file=RAW_FILE, fig_dir=FIG_DIR):
     np.random.seed(42)  # same seed as in process_data.py
     
-    df = load_benchmark(RAW_FILE)
+    df = load_benchmark(raw_file)
     metrics = df[(df["record_type"] == "metrics") & (df["model"] == "tfidf_logreg")]
     shares = df[df["record_type"] == "shares"]
     majority_f1 = df[df["model"] == "majority_class"]["f1"].iloc[0]
 
-    figure_1(shares)
-    figure_2(metrics, majority_f1)
-    print(f"Figures saved to {FIG_DIR}/")
+    figure_1(shares, fig_dir)
+    figure_2(metrics, majority_f1, fig_dir)
+    print(f"Figures saved to {fig_dir}/")
     
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Generate benchmark figures.")
+    parser.add_argument("--raw-file", type=Path, default=RAW_FILE)
+    parser.add_argument("--fig-dir", type=Path, default=FIG_DIR)
+    args = parser.parse_args()
+    main(args.raw_file, args.fig_dir)

@@ -16,7 +16,7 @@ LIAR has 6 labels that divided to two classes:
 
 ## 2 Text representation
 
-Every text *d* is turned into vector with 50000 features (including words and words pairs)
+Every text *d* is represented by a TF-IDF vector with at most 50,000 features (unigrams and bigrams).
 
 For each feature t in text *d*:
 $$
@@ -53,7 +53,7 @@ $$
 Trained parameters:
 $$(\mathbf{w}^{*}, b^{*}) = \arg\min_{\mathbf{w},\, b} \; L(\mathbf{w}, b).$$
 
-C = 1.0 is regularization strength parameter.
+C = 1.0 is the inverse regularization strength parameter.
 
 ## 4 Target metrics
 For every class (real, fake), we count True-Positive, False-Positive and False-Negative on a test set.
@@ -153,4 +153,8 @@ $$
 | $\mathrm{ss}(f)$ | 1 if feature $f$ is source-specific, else 0 |
 | $N$, $\mathrm{Top}_N$ | top list size and the $N$ features with the largest absolute weight |
 | $S_N$, $S_V$ | share of source-specific features in $\mathrm{Top}_N$ and in the whole vocabulary |
-| $cleanin(d)$ | cleaning function |
+| $cleaning(d)$ | cleaning function |
+
+## 9 Interpretation and threats to validity
+
+The binomial model is an approximation because features (including unigrams and bigrams) are dependent. Repeated ISOT splits overlap and all seeds reuse the LIAR corpus; the bootstrap describes seed-level run variation rather than independent domains. Coefficients measure association, not the causal impact of a feature on external performance. The overlap guardrail checks exact original ISOT texts, not near-duplicates or all potential forms of leakage.

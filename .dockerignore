@@ -1,0 +1,12 @@
+.git
+.venv
+.venv-audit
+venv
+env
+**/__pycache__
+**/.ipynb_checkpoints
+data/isot
+data/liar
+results
+reproduced
+*.log
