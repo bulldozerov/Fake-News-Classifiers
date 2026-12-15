@@ -54,4 +54,4 @@ limits:
   
 output:
   results_dir: results
-  raw_file: data/raw/test_run.jsonl
+  raw_file: results/test_run.jsonl  # new training runs; preserve the published archive

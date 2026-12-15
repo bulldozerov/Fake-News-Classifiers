@@ -1,0 +1,9 @@
+# Environment versions reported for the paper's independent seed-42 coefficient audit.
+# Use a separate Python 3.12 environment, not the benchmark/notebook environment.
+numpy==2.3.5
+pandas==2.2.3
+scipy==1.18.1
+scikit-learn==1.9.1
+PyYAML==6.0.3
+joblib==1.6.0
+threadpoolctl==3.7.0

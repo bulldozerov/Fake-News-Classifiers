@@ -63,6 +63,24 @@ def source_specific_share(model, source_words, n):
     return top_share, vocab_share
 
 
+
+def build_model(model_config, seed):
+    """Create the same TF-IDF / logistic regression pipeline for any experiment branch."""
+    return make_pipeline(
+        TfidfVectorizer(
+            ngram_range=tuple(model_config["ngram_range"]),
+            min_df=model_config["min_df"],
+            max_features=model_config["max_features"],
+        ),
+        LogisticRegression(
+            C=model_config["C"],
+            solver=model_config["solver"],
+            max_iter=model_config["max_iter"],
+            random_state=seed,
+        ),
+    )
+
+
 def scores(y, pred):
     # values are NOT rounded, we need full precision for the statistics later
     precision = precision_score(y, pred, labels=[0, 1], average=None, zero_division=0)
@@ -138,15 +156,7 @@ def main():
             col = text_column[version]
             x_train, x_test, x_liar = train[col], test[col], liar[col]
 
-            model = make_pipeline(
-                TfidfVectorizer(
-                    ngram_range=tuple(m["ngram_range"]),
-                    min_df=m["min_df"],
-                    max_features=m["max_features"],
-                ),
-                LogisticRegression(C=m["C"], solver=m["solver"], max_iter=m["max_iter"],
-                                   random_state=seed),
-            )
+            model = build_model(m, seed)
 
             start = time.time()
             model.fit(x_train, train["label"])

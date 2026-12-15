@@ -1,11 +1,13 @@
-import os
+import argparse
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from scipy import stats
 
-RAW_FILE = "data/raw/test_run.jsonl"
-OUT_DIR = "data/processed"
+ROOT = Path(__file__).resolve().parents[1]
+RAW_FILE = ROOT / "data/raw/test_run.jsonl"
+OUT_DIR = ROOT / "reproduced/tables"
 N_BOOT = 10000
 MAX_DROP = 0.02
 TOP_N = [100, 500, 1000]
@@ -50,10 +52,10 @@ def get_values(metrics, version, test_set, metric):
     return part[metric].values
 
 
-def main():
+def main(raw_file=RAW_FILE, out_dir=OUT_DIR):
     np.random.seed(42)  # fixed seed
 
-    df = load_benchmark(RAW_FILE)
+    df = load_benchmark(raw_file)
     metrics = df[(df["record_type"] == "metrics") & (df["model"] == "tfidf_logreg")]
     majority = df[df["model"] == "majority_class"]
     shares = df[df["record_type"] == "shares"]
@@ -75,7 +77,7 @@ def main():
     # ---------- 2. hypothesis tests
     tests = []
 
-            # H1: ISOT test is better than LIAR (raw text)
+    # H1: ISOT test is better than LIAR (raw text)
     for metric in ["f1", "accuracy"]:
         isot = get_values(metrics, "raw", "isot_test", metric)
         liar = get_values(metrics, "raw", "liar", metric)
@@ -87,7 +89,7 @@ def main():
                       "estimate": drop.mean(), "ci95_low": low, "ci95_high": high,
                       "p_value": p, "supported": bool(p < 0.05 and drop.mean() > sd)})
 
-            # H2: share of source-specific features in top-N is bigger than in the whole vocabulary
+    # H2: share of source-specific features in top-N is bigger than in the whole vocabulary
     for version in ["raw", "clean"]:
         part = shares[shares["text_version"] == version].sort_values("seed")
         vocab_shares = part["vocab_source_share"].values
@@ -103,7 +105,7 @@ def main():
                           "supported": bool(worst_p < 0.05),
                           "note": f"vocabulary share = {vocab_shares.mean():.4f}"})
 
-            # H3: cleaning increases F1 on LIAR
+    # H3: cleaning increases F1 on LIAR
     diff = get_values(metrics, "clean", "liar", "f1") - get_values(metrics, "raw", "liar", "f1")
     low, high = bootstrap_ci(diff)
     sd = np.std(get_values(metrics, "raw", "liar", "f1"), ddof=1)
@@ -125,9 +127,10 @@ def main():
     tests = pd.DataFrame(tests)
 
     # save and print
-    os.makedirs(OUT_DIR, exist_ok=True)
-    summary.to_csv(os.path.join(OUT_DIR, "metrics_summary.csv"), index=False)
-    tests.to_csv(os.path.join(OUT_DIR, "hypothesis_tests.csv"), index=False)
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    summary.to_csv(out_dir / "metrics_summary.csv", index=False)
+    tests.to_csv(out_dir / "hypothesis_tests.csv", index=False)
 
     pd.set_option("display.width", 200)
     pd.set_option("display.max_columns", 20)
@@ -137,4 +140,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Aggregate benchmark logs and test hypotheses.")
+    parser.add_argument("--raw-file", type=Path, default=RAW_FILE)
+    parser.add_argument("--out-dir", type=Path, default=OUT_DIR)
+    args = parser.parse_args()
+    main(args.raw_file, args.out_dir)
