@@ -1,15 +1,17 @@
 __pycache__/
 *.pyc
 .venv/
+.venv-audit/
 venv/
 env/
 .ipynb_checkpoints/
 *.log
 results/
+reproduced/
 
 # Files are big, so git would ignore them
 data/isot/
-data/liar/ 
+data/liar/
 
 
 *.zip

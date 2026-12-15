@@ -1,0 +1,11 @@
+rank,feature,coefficient,source_cue
+1,said,-16.6018,False
+2,reuters,-15.4220,True
+3,video,9.5075,True
+4,on,-7.6184,False
+5,via,7.4901,True
+6,washington reuters,-7.0236,True
+7,said on,-6.0041,False
+8,this,5.9432,False
+9,in,-5.2292,False
+10,us,5.0531,False
