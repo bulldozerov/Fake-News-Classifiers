@@ -1,0 +1,137 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,graphicx,booktabs,url}
+\usepackage[hidelinks]{hyperref}
+\input{revision_values.tex}
+\title{Source-Specific Text Features and Cross-Dataset Transfer of Fake News Classifiers}
+\author{\IEEEauthorblockN{Ashim Burabayev and Ibrakhim Olzhabai}\IEEEauthorblockA{Narxoz University, Almaty, Kazakhstan}}
+\begin{document}
+\maketitle
+\begin{abstract}
+High performance on one fake-news dataset need not generalize to another. We train TF--IDF with L2-regularized logistic regression on ISOT articles and evaluate on held-out ISOT and LIAR statements. Across ten archived seeds, raw macro-F1 falls from 0.9877 to 0.4376. Selected source-cue shares among the top 100 coefficients decrease from 15\% to 2\% after cleaning, but the paired LIAR macro-F1 change is only $+0.00036$ (95\% seed-bootstrap interval $[-0.00324,0.00370]$). Supplementary experiments address label mapping, in-domain LIAR performance, multiple comparisons, cue-list sensitivity and statement-level uncertainty. Only 9 of 12,836 LIAR statements change under cleaning, compared with 34,773 of 39,103 ISOT articles. Weak target exposure and dataset differences limit causal interpretation: the findings establish a cross-corpus score difference, not its cause or equivalence of the interventions.
+\end{abstract}
+\begin{IEEEkeywords}
+fake news detection, cross-dataset evaluation, dataset bias, source cues, logistic regression
+\end{IEEEkeywords}
+\section{Introduction}
+Automatic fake-news detection uses text, style, source and propagation information \cite{zhou2020,perez,rashkin}. High held-out accuracy may reflect dataset-specific patterns rather than reliable generalization. Zhou et al. \cite{zhou2021} show source-related biases; Hansen et al. \cite{hansen} question reasoning in fact-checking models; Geirhos et al. \cite{geirhos} describe shortcut learning. Cross-domain evaluations and comparisons of feature groups \cite{silva,hoy,wan,calvo} highlight the problem. Unlike approaches that compare broad feature groups or mitigate shortcuts in more complex models, we use a fixed, transparent intervention and matched training splits to ask whether removing selected textual markers improves external performance. We do not claim to identify the causes of distribution shift.
+\par Our study addresses three questions:
+\begin{itemize}
+\item RQ1: How much do macro-F1 and accuracy differ between held-out ISOT and LIAR?
+\item RQ2: Which high-weighted features match a predefined cue list, and how sensitive are shares to that definition?
+\item RQ3: Does removing selected patterns improve macro-F1 on LIAR?
+\end{itemize}
+The corresponding hypotheses are H1 (lower external performance), H2 (cue enrichment among high-weighted features), and H3 (an improvement after cleaning, subject to the ISOT guardrail). The contributions are a ten-seed cross-corpus comparison, a coefficient and cue-share audit, and a paired evaluation of a fixed cleaning procedure with uncertainty and supplementary robustness checks. Code and data-access instructions are provided at \url{https://github.com/bulldozerov/Fake-News-Classifiers}; supplementary scripts and logs accompany this revised manuscript.
+\section{Methodology}
+\subsection{Data and evaluation}
+ISOT \cite{ahmed,isot} contains full news articles; LIAR \cite{liar} contains short political statements. We concatenate ISOT titles and bodies, remove empty/exact-duplicate texts (5,795 of 44,898 rows), and split the remaining 39,103 texts (21,196 real; 17,907 fake) by label into 31,282 training and 7,821 test examples per run. LIAR's three official partitions are pooled only for external evaluation (12,836 statements: 7,167 real, 5,669 fake). We map true, mostly-true and half-true to real (0), and barely-true, false and pants-fire to fake (1), following an ordinal midpoint split so the binary ISOT classifier can be evaluated without training on LIAR. This treats partial truth as closer to real; it is not a ground-truth equivalence between tasks. Sensitivity checks remove half-true and use only true, false and pants-fire. A separate LIAR in-domain reference fits on official train+validation and evaluates on official test; reverse-direction evaluation is exploratory.
+\subsection{Model and intervention}
+\begin{figure}[!t]
+\centering\small
+\begin{tabular}{c}
+\fbox{ISOT: deduplicate and stratify $80/20$}\\
+$\downarrow$\\
+\fbox{Raw branch}\quad\fbox{Regex-cleaned branch}\\
+$\downarrow$\hspace{26mm}$\downarrow$\\
+\fbox{TF--IDF $\to$ logistic regression (per branch)}\\
+$\downarrow$\\
+\fbox{ISOT test}\quad\fbox{Pooled LIAR test}\\
+$\downarrow$\\
+Macro-F1, accuracy, coefficient audit
+\end{tabular}
+\caption{Matched evaluation pipeline. All fitting uses ISOT training texts only in the principal benchmark.}
+\label{workflow}
+\end{figure}
+Each raw/clean branch uses its own TF--IDF vectorizer fitted solely on training text and L2-logistic regression. Table~\ref{settings} lists settings. Matched splits ensure the comparison varies preprocessing, not split. The regular expressions remove agency credits, URL patterns, handles and image attributions (exact expressions in \texttt{configs/config.yaml}). The cue list, selected as an operational proxy rather than ground-truth source identity, includes:
+\begin{itemize}
+\item agency/publisher: reuters, wire, 21st;
+\item links/platform: http, www, twitter;
+\item attribution/media: getty, featured, image, screenshot, via, video.
+\end{itemize}
+The last group includes ambiguous words with legitimate uses; the first two are not exclusive publisher identifiers either. A feature is flagged if any token belongs to the list. We compare the top 100, 500 and 1,000 by absolute coefficient against the entire vocabulary; unigram/bigram overlap and L2/correlation limit interpretation. Sensitivity checks narrow the list to agency/platform terms, expand it with style words (said, according, reported, reporter, news, agency), restrict the ranking to unigrams from the fitted vocabulary, and count three distinct cue families represented in the top 100.
+\begin{table}[!t]
+\caption{Fixed settings for the main benchmark.}\label{settings}\centering\small
+\begin{tabular}{ll}\toprule
+Parameter & Value\\\midrule
+TF--IDF & Unigrams/bigrams, max. 50,000\\
+Normalization & Lowercase, smoothed IDF, L2 norm\\
+Logistic regression & $C=1$, LBFGS, 1,000 iterations\\
+Benchmark seeds & 13,21,42,87,123,7,99,256,314,777\\
+\bottomrule\end{tabular}
+\end{table}
+The fake-class probability is $p_i=\sigma(w^Tx_i+b)$, where $\sigma(z)=1/(1+e^{-z})$. For $n$ training samples, the optimized objective is proportional to
+\begin{equation}
+\frac{\lVert w\rVert_2^2}{2}+C\sum_{i=1}^n[-y_i\log p_i-(1-y_i)\log(1-p_i)].
+\end{equation}
+Here $C$ is the inverse regularization strength; the intercept $b$ is not penalized by the LBFGS implementation. Macro-F1 averages the per-class F1 values equally:
+\begin{equation}
+F_{1,\mathrm{macro}}=\frac12\sum_{c\in\{0,1\}}\frac{2TP_c}{2TP_c+FP_c+FN_c}.
+\end{equation}
+\subsection{Benchmarks and statistical checks}
+The archived JSONL contains per-run metrics and source-cue shares for ten benchmark seeds plus a separately excluded seed-1 warm-up (pipeline check). We retain those observations unchanged. Percentile intervals use 10,000 resamples of seed-level results (seed 42); cleaning effects are paired by split. The in-domain guardrail permits at most 0.02 ISOT macro-F1 loss per seed. H2's one-sided binomial tests are now Holm-adjusted over all 60 seed/branch/rank comparisons; the largest adjusted p-value for each branch/rank describes its weakest seed. Dependence between n-grams still makes the tests exploratory. The seed bootstrap conditions on fixed LIAR; a supplementary paired item bootstrap (10,000 resamples of paired predictions at seed 42) quantifies finite-statement variability conditional on those fitted models. We use an exploratory practical threshold of 0.01 macro-F1, not a preregistered equivalence test.
+\par Supplemental results use Python 3.12, scikit-learn 1.8.0, NumPy 2.3.5, pandas 2.2.3 and SciPy 1.17.0. The archive's original exact environment was not recovered; current reproduction dependencies are pinned separately. The supplementary coefficient fits are explicitly separate from archived observations. Across ten new fits, raw/clean mean macro-F1 is 0.9877/0.9840 on ISOT and 0.4377/0.4379 on LIAR, close to archive means.
+\section{Results and Discussion}
+\subsection{Cross-corpus comparison (RQ1)}
+\begin{table}[!t]
+\caption{Archived performance (mean $\pm$ sample SD). Majority is a LIAR-only trivial reference; not calculated for ISOT.}\label{performance}\centering\footnotesize
+\begin{tabular}{llccc}\toprule
+Corpus&Metric&Raw&Clean&Majority\\\midrule
+ISOT&F1&.9877$\pm$.0012&.9840$\pm$.0014&--\\
+&Acc.&.9878$\pm$.0012&.9841$\pm$.0014&--\\
+LIAR&F1&.4376$\pm$.0035&.4379$\pm$.0050&.3583\\
+&Acc.&.4755$\pm$.0017&.4750$\pm$.0022&.5584\\\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[!t]
+\centering\includegraphics[width=\columnwidth]{../reports/figures/revised_transfer.pdf}
+\caption{Archived macro-F1 means on a shared scale. LIAR majority is evaluated once; the absolute ISOT raw--clean difference is 0.00369.}\label{transfer}
+\end{figure}
+Table~\ref{performance} and Fig.~\ref{transfer} show a 0.5501 raw macro-F1 difference (95\% seed interval [0.5484,0.5518]); accuracy differs by 0.5123. Raw LIAR macro-F1 exceeds majority but accuracy is below it. The original model mostly predicts fake: mean real/fake recalls are 0.193/0.832 (precisions 0.593/0.449); cleaned recalls are 0.195/0.829 (precisions 0.590/0.449). Thus macro-F1 and accuracy measure different aspects, and performance is weak relative to the trivial reference rather than proof of chance-level prediction.
+\par The separate LIAR in-domain reference (\LiarTrainN{} training, \LiarTestN{} test) obtains macro-F1 \LiarInF{} and accuracy \LiarInA{} versus majority macro-F1 \LiarMajF{}. The reverse LIAR-to-ISOT seed-42 reference gives F1 \ReverseF{}. These are contextual comparisons, not identical evaluation protocols. In-domain LIAR serves as a reachable reference on this mapping, not a universal definition of a good score. The score difference combines task difficulty, genre, length, labels and distribution shift; it cannot isolate source effects.
+\begin{table}[!t]
+\caption{Supplementary seed-42 external evaluation under alternative LIAR mappings. Raw/clean fits unchanged; only evaluation subset differs.}\label{mapping}\centering\footnotesize
+\begin{tabular}{lrrcc}\toprule
+Mapping&Real&Fake&Raw F1&Clean F1\\\midrule
+\MappingRows
+\bottomrule\end{tabular}
+\end{table}
+Table~\ref{mapping} shows how excluding ambiguous labels changes the evaluated sample and score. Results are exploratory and cannot be compared directly as identical tasks. Excluding half-true improves both branches, consistent with difficulty near the label boundary; the cleaning contrast remains small under both alternative mappings. The subset scores do not establish robustness to all binary definitions.
+\subsection{Source-cue audit (RQ2)}
+\begin{figure}[!t]
+\centering\includegraphics[width=\columnwidth]{../reports/figures/revised_cues.pdf}
+\caption{Mean cue shares in the archived benchmark. Labels are percentages; All denotes full vocabulary.}\label{cues}
+\end{figure}
+Figure~\ref{cues} shows enrichment relative to vocabulary shares, 0.73\% raw and 0.23\% cleaned. Raw top-100/500/1,000 shares are 15.00/5.56/4.76\%, and cleaned shares are 2.00/1.58/1.08\%. Holm-adjusted worst-seed p-values remain below 0.05 for all ranks except cleaned top 100 ($p_{\rm adj}=0.226$). Enrichment is a descriptive pattern, not a causal claim or independent-feature test. Reduction partly follows by construction because the cleaning removes patterns overlapping the cue definition.
+\begin{table}[!t]
+\caption{Supplementary top-100 sensitivity: mean across \AuditSeeds{} matched new fits. Vocabulary percentages in parentheses.}\label{sensitivity}\centering\footnotesize
+\begin{tabular}{lcc}\toprule
+Cue definition & Raw (\%) & Clean (\%)\\\midrule
+\SensitivityRows
+\bottomrule\end{tabular}
+\end{table}
+The cue-list and unigram-ranking checks (Table~\ref{sensitivity}) qualify the headline share; repeated references to one cue may otherwise count several times. \StabilityText{} Family coverage counts distinct groups rather than occurrences; mean represented families out of three: \FamilyRaw{} raw, \FamilyClean{} clean. Neither this count nor the shares measure whether a publisher can be identified from cleaned text. The new seed-42 raw top ten are \TopFeatures{}. Positive coefficients favor fake and negative favor real. Full rankings are supplied with supplementary logs; high absolute weights are model associations, not causal feature effects.
+\subsection{Cleaning effect (RQ3)}
+The archived paired mean change on LIAR is $+0.00036$ with 95\% seed-bootstrap interval $[-0.00324,+0.00370]$; six of ten seeds improve. The maximum ISOT drop is 0.0053, below the guardrail; mean drop is 0.00369. The new seed-42 paired statement bootstrap interval is \ItemCI{}; it captures target-item resampling conditional on two fitted models. The archived seed interval lies within the exploratory $\pm0.01$ region, but does not establish equivalence on independent domains. No clear improvement is observed.
+\par After ignoring whitespace/case normalization, the regex rules change 34,773/39,103 ISOT texts (88.93\%) but just 9/12,836 LIAR statements (0.07\%). Original cue tokens occur in 37,090 ISOT texts (94.85\%) and 32 LIAR statements (0.25\%), using the TF--IDF token pattern. These figures explain why direct cleaning of target text offers little opportunity for improvement; training-time removal can still change predictions. The ratio of changed texts is not itself an effect estimate: changing training examples affects vocabulary and coefficients even for unchanged target statements. Very low target exposure and weak baseline constrain interpretation of the null result. The intervention combines multiple removals; it does not isolate causal effects of individual markers.
+\section{Limitations and Conclusion}
+\subsection{Threats to validity}
+The label split simplifies graded truthfulness and pooled LIAR evaluation differs from the standard six-class protocol. Repeated ISOT splits overlap, and LIAR is reused; neither bootstrap generalizes to unseen domains. LIAR retains 26 repeated exact-text rows for comparability. No normalized exact text overlaps ISOT and LIAR. A seed-42 screen finds \NearCount{} held-out articles with a shared 50-token prefix in training; this is a lightweight near-duplicate indicator, not a comprehensive similarity test. Archived exact train/test overlap is zero, but syndication and non-prefix near-duplicates may inflate ISOT performance. We do not claim publisher/time independence.
+\par The fixed cue list omits other style or source signals; overlapping word-pair features weaken binomial assumptions. Cleaning can delete meaningful text and leave residual source information. The model family, two English corpora, and one principal transfer direction limit generalization.
+\subsection{Conclusion}
+RQ1 documents a large observed cross-corpus score difference, not a decomposition of transfer and task difficulty. RQ2 finds cue enrichment that depends on the operational cue definition. RQ3 provides no clear improvement from the selected cleaning procedure; the target almost never contains removable patterns. Future work should use publisher-grouped splits, matched random removals or separate ablations, direct publisher-prediction probes and additional corpora with more target markers.
+\IEEEtriggeratref{7}
+\begin{thebibliography}{00}
+\bibitem{zhou2020} X. Zhou and R. Zafarani, ``A survey of fake news: Fundamental theories, detection methods, and opportunities,'' \emph{ACM Comput. Surveys}, vol. 53, no. 5, 2020.
+\bibitem{perez} V. P\'erez-Rosas et al., ``Automatic detection of fake news,'' in \emph{Proc. COLING}, 2018, pp. 3391--3401.
+\bibitem{rashkin} H. Rashkin et al., ``Truth of varying shades: Analyzing language in fake news and political fact-checking,'' in \emph{Proc. EMNLP}, 2017, pp. 2931--2937.
+\bibitem{ahmed} H. Ahmed, I. Traore, and S. Saad, ``Detecting opinion spams and fake news using text classification,'' \emph{Security and Privacy}, vol. 1, no. 1, p. e9, 2018.
+\bibitem{zhou2021} X. Zhou et al., ``Hidden biases in unreliable news detection datasets,'' in \emph{Proc. EACL}, 2021, pp. 2482--2492.
+\bibitem{hansen} C. Hansen, C. Hansen, and L. Chaves Lima, ``Automatic fake news detection: Are models learning to reason?'' in \emph{Proc. ACL-IJCNLP}, 2021, pp. 80--86.
+\bibitem{geirhos} R. Geirhos et al., ``Shortcut learning in deep neural networks,'' \emph{Nature Machine Intelligence}, vol. 2, pp. 665--673, 2020.
+\bibitem{silva} A. Silva et al., ``Embracing domain differences in fake news: Cross-domain fake news detection using multi-modal data,'' in \emph{Proc. AAAI}, vol. 35, no. 1, 2021, pp. 557--565.
+\bibitem{hoy} N. Hoy and T. Koulouri, ``An exploration of features to improve the generalisability of fake news detection models,'' \emph{Expert Systems with Applications}, vol. 275, p. 126949, 2025.
+\bibitem{wan} H. Wan et al., ``Truth over tricks: Measuring and mitigating shortcut learning in misinformation detection,'' in \emph{Advances in Neural Information Processing Systems}, vol. 38, 2025.
+\bibitem{calvo} H. Calvo and M. H. Laureano, ``High accuracy, low generalization: Structural homogeneity and cross-dataset evaluation in fake-news benchmarks,'' in \emph{Proc. Information Disorder @ LREC}, 2026, pp. 25--33.
+\bibitem{isot} ISOT Fake News Dataset, \url{https://www.kaggle.com/datasets/clmentbisaillon/fake-and-real-news-dataset}.
+\bibitem{liar} W. Y. Wang, ``Liar, liar pants on fire: A new benchmark dataset for fake news detection,'' in \emph{Proc. ACL}, 2017, pp. 422--426.
+\end{thebibliography}
+\end{document}

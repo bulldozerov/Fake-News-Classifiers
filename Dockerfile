@@ -11,6 +11,7 @@ COPY src/ src/
 COPY configs/ configs/
 COPY data/raw/ data/raw/
 COPY data/processed/ data/processed/
+COPY data/revision/ data/revision/
 COPY data/sample/ data/sample/
 COPY notebooks/ notebooks/
 

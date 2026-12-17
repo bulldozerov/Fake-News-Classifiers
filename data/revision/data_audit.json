@@ -1,0 +1,35 @@
+{
+  "versions": {
+    "numpy": "2.3.5",
+    "pandas": "2.2.3",
+    "scipy": "1.17.0",
+    "scikit-learn": "1.8.0"
+  },
+  "isot": {
+    "n": 39103,
+    "real": 21196,
+    "fake": 17907,
+    "regex_changed": 34773,
+    "has_cue": 37090,
+    "exact_duplicate_rows": 0
+  },
+  "liar": {
+    "n": 12836,
+    "real": 7167,
+    "fake": 5669,
+    "regex_changed": 9,
+    "has_cue": 32,
+    "exact_duplicate_rows": 26
+  },
+  "isot_input_n": 44898,
+  "isot_removed": 5795,
+  "liar_six_counts": {
+    "half-true": 2638,
+    "false": 2511,
+    "mostly-true": 2466,
+    "barely-true": 2108,
+    "true": 2063,
+    "pants-fire": 1050
+  },
+  "cross_exact_overlap": 0
+}

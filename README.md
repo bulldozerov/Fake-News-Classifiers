@@ -2,6 +2,30 @@
 
 **Authors:** Ashim Burabayev and Ibrakhim Olzhabai (Narxoz University)
 
+## Camera-ready revision (P789)
+
+The final manuscript and response letter are in the submission package. The original ten-seed benchmark remains unchanged; the peer-review revision adds full-data checks in a **separate** environment, with no new ML model or framework.
+
+### One-command reproduction
+
+Install requirements using Python 3.12 and run:
+
+    python -m pip install -r requirements.txt
+    python reproduce.py
+
+This rebuilds and verifies the archived benchmark, generates both original and revised figures, and generates the revised supplemental LaTeX summary from the committed logs. Supplementary full-data training is optional and uses the same TF-IDF + logistic regression implementation:
+
+    python -m venv .venv-revision
+    # activate that environment
+    python -m pip install -r requirements-revision.txt
+    python src/revision_analysis.py --output-dir results/revision
+
+Download both datasets using the links and paths below before full-data training. The supplementary analysis records data coverage, class counts, exact and prefix overlap, a LIAR in-domain and reverse baseline, alternative evaluation subsets, paired item bootstrap, feature-list and unigram sensitivity, and Holm adjustment. The committed outputs in data/revision are the observations used in the revised paper. The separate requirements file pins the actual versions used for those checks.
+
+The original benchmark H2 tests were unadjusted. After Holm adjustment over 60 tests, the worst cleaned top-100 p-value is 0.2256, so we no longer claim uniform statistical significance. The cue shares remain descriptive. No reliable cleaning improvement is established; just 9 LIAR texts changed under the regex rules.
+
+The full datasets are intentionally not included. The actual software environment of the historical archive was not recovered; the main reproduction environment and the newly run supplemental environment are documented separately.
+
 ## Overview
 
 A fake news classifier can perform well on the dataset used for training but
@@ -179,7 +203,7 @@ Mean percentages over ten seeds, using the predefined source-cue list.
 | Hypothesis | Result | Evidence |
 |---|---|---|
 | H1: transfer gap | Supported | Raw macro-F1 decrease 0.5501, 95% CI [0.5484, 0.5518]; accuracy decrease 0.5123 |
-| H2: source-cue enrichment | Supported under the configured test | Raw top-100 share 15.00% vs. vocabulary 0.73%; largest seed-level binomial p-value < 0.03 across ranks and branches |
+| H2: source-cue enrichment | Supported under the configured test | Raw top-100 share 15.00% vs. vocabulary 0.73%; largest unadjusted seed-level binomial p-value < 0.03; Holm-adjusted result differs (see revision above) |
 | H3: cleaning improves LIAR macro-F1 | Not supported | Mean gain +0.00036, 95% CI [−0.00324, +0.00370]; 6 of 10 seeds improve |
 | In-domain guardrail | Passed | Maximum ISOT macro-F1 decrease 0.0053, below the 0.02 limit |
 | Exact-text overlap check | Passed | No identical original text in both ISOT train and test partitions |
@@ -212,7 +236,7 @@ and processed tables. Exact floating-point equality across environments and
 dataset revisions is not guaranteed. Small samples in `data/sample/` are
 provided for development/testing, not for reproducing published scores.
 
-### Independent feature audit (paper Table III)
+### Historical independent feature audit (original paper Table III)
 
 The archived benchmark records contain aggregated feature shares, not
 individual historical coefficients. The paper's Table III reports a separate

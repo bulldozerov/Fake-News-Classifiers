@@ -15,6 +15,9 @@ sys.path.insert(0, str(ROOT / "src"))
 
 import process_data
 import visualize
+import revision_figures
+import revision_tables
+import revision_analysis
 
 ARCHIVE = ROOT / "data/raw/test_run.jsonl"
 REFERENCE = ROOT / "data/processed"
@@ -161,6 +164,13 @@ def reproduce(output_dir=DEFAULT_OUTPUT):
         path = figures_dir / name
         require(path.is_file() and path.stat().st_size > 0, f"Missing figure: {name}")
 
+    revision_figures.main(figures_dir)
+    revision_tables.main(tables_dir / "revision_values.tex")
+    revision_analysis.archive_checks(tables_dir)
+    for name in ("holm_seed_tests.csv", "holm_summary.csv", "liar_class_metrics.csv"):
+        pd.testing.assert_frame_equal(pd.read_csv(tables_dir / name), pd.read_csv(ROOT / "data/revision" / name), check_exact=False, rtol=1e-8, atol=1e-12)
+    print("PASS: revised Holm correction and class metrics match the saved results.")
+    figure_names += [f"{name}.{extension}" for name in ("revised_transfer", "revised_cues") for extension in ("png", "pdf")]
     report = {
         "status": "PASS",
         "scope": "Archived 10-seed benchmark metrics, statistical tests and figures",
@@ -176,7 +186,7 @@ def reproduce(output_dir=DEFAULT_OUTPUT):
         "python": sys.version.split()[0],
         "versions": {name: version(name) for name in
                      ("numpy", "pandas", "scipy", "scikit-learn", "matplotlib", "seaborn")},
-        "limitation": "This verifies archived metric/feature-share results, not a full retraining or the separate Table III coefficient audit.",
+        "limitation": "Verified archived metrics; regenerated revised paper figures and supplemental summaries from saved outputs. Full retraining requires datasets and requirements-revision.txt.",
     }
     report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"\nPASS: published benchmark reproduced. Outputs: {output_dir}")

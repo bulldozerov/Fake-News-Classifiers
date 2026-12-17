@@ -1,0 +1,51 @@
+{
+  "status": "PASS",
+  "scope": "Archived 10-seed benchmark metrics, statistical tests and figures",
+  "archive": "data/raw/test_run.jsonl",
+  "archive_sha256": "5202cfdf3739f3e5f6a46dc22523e65151f72f4979f9e82b4effb9c96e4d98f0",
+  "total_records": 67,
+  "benchmark_records": 61,
+  "benchmark_seeds": [
+    7,
+    13,
+    21,
+    42,
+    87,
+    99,
+    123,
+    256,
+    314,
+    777
+  ],
+  "published_csvs_match": true,
+  "paper_metrics_match": true,
+  "tables": [
+    "holm_seed_tests.csv",
+    "holm_summary.csv",
+    "hypothesis_tests.csv",
+    "liar_class_metrics.csv",
+    "metrics_summary.csv",
+    "paper_source_shares.csv",
+    "paper_table_ii.csv"
+  ],
+  "figures": [
+    "fig1_source_shares.png",
+    "fig1_source_shares.pdf",
+    "fig2_distribution_boxplot.png",
+    "fig2_distribution_boxplot.pdf",
+    "revised_transfer.png",
+    "revised_transfer.pdf",
+    "revised_cues.png",
+    "revised_cues.pdf"
+  ],
+  "python": "3.12.16",
+  "versions": {
+    "numpy": "2.3.5",
+    "pandas": "2.2.3",
+    "scipy": "1.17.0",
+    "scikit-learn": "1.8.0",
+    "matplotlib": "3.10.8",
+    "seaborn": "0.13.2"
+  },
+  "limitation": "Verified archived metrics; regenerated revised paper figures and supplemental summaries from saved outputs. Full retraining requires datasets and requirements-revision.txt."
+}
